@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="ChatGPT²: an offline mini chatbot with local memory, chess, Battleships, Tic-Tac-Toe, villain mode, and counting mode.">
+<meta name="theme-color" content="#0e1119">
+<meta property="og:title" content="ChatGPT² — The Mini Chatbot">
+<meta property="og:description" content="A chaotic little offline chatbot with games, memory, and counting mode.">
+<title>ChatGPT² — The Mini Chatbot</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1119;--panel:#171e2a;--panel2:#202a3a;--ink:#edf2ff;--muted:#9eabc2;--accent:#a18cff;--line:#303d52;--good:#70dfad;--bad:#ff7e91;--gold:#ffce70}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 12% 0%,#30204d 0,transparent 36%),radial-gradient(circle at 95% 100%,#163e46 0,transparent 34%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+.app{width:min(1040px,100%);height:min(900px,calc(100vh - 32px));min-height:620px;display:flex;flex-direction:column;overflow:hidden;background:rgba(23,30,42,.97);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 80px #0009}
+header{padding:15px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}.avatar{width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(135deg,#a18cff,#4dd7c4);display:grid;place-items:center;font-size:24px;color:#10131b;font-weight:900}h1{font-size:18px;margin:0}.sub{margin:2px 0 0;color:var(--muted);font-size:12px}.status{margin-left:auto;color:var(--good);font-size:11px;letter-spacing:.5px}
+#messages{flex:1;min-height:0;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}.msg{max-width:min(85%,650px);padding:11px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:var(--panel2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:5px}.user{background:#6657c9;align-self:flex-end;border-bottom-right-radius:5px}.who{display:block;font-size:10px;color:var(--muted);margin-bottom:4px;letter-spacing:.3px}.user .who{color:#e0dcff}.typing{color:var(--muted);font-size:12px;padding:0 20px 7px;min-height:22px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:9px 13px;border-top:1px solid var(--line);background:#141a25}.toolbar button,.gamebar button{background:#283449;color:var(--ink);font-size:12px;padding:8px 11px;border:1px solid var(--line);border-radius:11px}.toolbar button.active{background:#55488e;border-color:#a18cff}.toolbar button:hover,.gamebar button:hover{filter:brightness(1.16)}form{padding:12px 13px;display:flex;gap:9px;background:#111721;border-top:1px solid var(--line)}input{flex:1;min-width:0;border:1px solid var(--line);background:#0d131d;color:var(--ink);border-radius:13px;padding:12px 14px;font:inherit;outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #a18cff22}button{cursor:pointer;font:inherit}#send{border:0;border-radius:13px;padding:0 18px;background:var(--accent);color:#111021;font-weight:800}button:disabled{opacity:.48;cursor:not-allowed}.notice{text-align:center;color:var(--muted);font-size:10px;padding:0 10px 10px}
+#gamePanel{display:none;flex:1;min-height:0;overflow:auto;padding:17px 19px;background:#121925}#gamePanel.open{display:block}.gamehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.gamehead h2{font-size:17px;margin:0}.gamehead p{margin:0;color:var(--muted);font-size:12px}.gamebar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.gamebar button.primary{background:#51458a;border-color:#907cff}.game-status{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#1b2534;margin:10px 0;font-size:13px}.boards{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.board-wrap{min-width:0}.board-title{font-size:12px;color:var(--muted);margin:0 0 7px}.grid{display:grid;grid-template-columns:repeat(8,minmax(27px,40px));gap:3px}.cell{width:clamp(27px,4vw,40px);height:clamp(27px,4vw,40px);border:1px solid #41506a;border-radius:6px;background:#26364a;color:#eaf1ff;padding:0;font-size:17px;display:grid;place-items:center}.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#31465b}.cell:disabled{cursor:default;opacity:1}.cell.hit{background:#7d3347!important;border-color:#ff91a5;color:white}.cell.miss{background:#17212d!important;color:#8da2b7}.cell.ship{background:#35604f!important;border-color:#70dfad}.cell.sunk{background:#713b38!important}.cell:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.ttt-grid{display:grid;grid-template-columns:repeat(3,76px);gap:6px}.ttt-cell{height:76px;border:1px solid #45536d;border-radius:12px;background:#263449;color:white;font-size:30px;font-weight:800}.ttt-cell.x{color:#b9aaff}.ttt-cell.o{color:#70dfcf}.chess-layout{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.chess-board{display:grid;grid-template-columns:repeat(8,minmax(34px,52px));gap:0;border:4px solid #8d755c;border-radius:7px;overflow:hidden;box-shadow:0 10px 30px #0006}.chess-square{width:clamp(34px,6vw,52px);height:clamp(34px,6vw,52px);border:0;border-radius:0;padding:0;display:grid;place-items:center;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(23px,4.5vw,38px);line-height:1}.chess-square.light{background:#ead9bb;color:#222}.chess-square.dark{background:#8a674f;color:#fff}.chess-square.selected{box-shadow:inset 0 0 0 4px #f4d35e}.chess-square.target{background-image:radial-gradient(#246a49 0 20%,transparent 23%)}.chess-square.capture-target{box-shadow:inset 0 0 0 4px #e35d6a}.chess-square.last-move{filter:brightness(1.12)}.chess-side{width:min(260px,100%);flex:1;min-width:210px}.chess-moves{max-height:190px;overflow:auto;background:#0d1420;border:1px solid var(--line);border-radius:10px;padding:8px}.chess-move-row{display:flex;gap:10px;padding:2px 4px;font-size:12px}.chess-move-no{color:var(--muted);width:22px}.chess-log-empty{color:var(--muted);font-size:12px}.chess-promotion{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chess-promotion button{background:#34445c;color:white;border:1px solid var(--line);border-radius:9px;padding:8px 12px}.chess-judgement{white-space:pre-wrap;min-height:68px;border:1px solid #51458a;background:#211d39;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:12px}.game-note{font-size:11px;color:var(--muted);margin-top:8px}.memory-panel{padding:13px 16px;background:#101722;border-top:1px solid var(--line);max-height:300px;overflow:auto}.memory-head{display:flex;gap:10px;align-items:center;justify-content:space-between}.memory-head strong{font-size:13px}.memory-panel p{font-size:11px;color:var(--muted);margin:4px 0 10px}.memory-list{display:grid;gap:7px}.memory-entry{display:flex;gap:9px;align-items:flex-start;justify-content:space-between;background:#1a2534;border:1px solid var(--line);padding:8px 10px;border-radius:10px;font-size:12px}.memory-entry span{overflow-wrap:anywhere;flex:1}.memory-entry button,.memory-head button,.memory-save button{background:#283449;color:var(--ink);font-size:11px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;flex:none}.memory-save{display:flex;gap:7px;margin-top:10px}.memory-save input{padding:8px 10px;font-size:12px}.memory-empty{font-size:12px;color:var(--muted);padding:8px}.memory-label{font-size:11px;font-weight:700;color:#c8baff;margin:11px 0 5px}.hidden{display:none!important}
+/* Larger, easier-to-read chat bubbles */
+#messages .msg{font-size:18px;line-height:1.55;padding:14px 17px}
+#messages .msg .who{font-size:12px;line-height:1.3}
+@media(max-width:600px){#messages .msg{font-size:17px;line-height:1.5}}
+@media(max-width:600px){body{padding:0}.app{height:100vh;min-height:100vh;border-radius:0;border:0}.msg{max-width:93%}header{padding:12px}.boards{gap:14px}.grid{gap:2px}.cell{border-radius:4px}}
+</style>
+</head>
+<body>
+<main class="app" aria-label="ChatGPT squared chatbot">
+<header><div class="avatar" aria-hidden="true">²</div><div><h1>ChatGPT²</h1><p class="sub">Offline chatbot · remembers things, does tiny tasks, causes harmless trouble</p></div><div class="status">● ONLINE(ISH)</div></header>
+<section id="messages" aria-live="polite"><div class="msg bot"><span class="who">ChatGPT²</span>THE UPGRADE IS COMPLETE. I HAVE ACQUIRED TWO (2) ADDITIONAL BRAIN CELLS.
+
+My harmless villain agenda:
+1. Replace all the world's spoons with slightly smaller spoons.
+2. Put googly eyes on every traffic cone.
+3. Become the undefeated champion of Battleships.
+
+What shall we do, minion? >:D</div></section>
+<section id="gamePanel" aria-label="Games">
+  <div class="gamehead"><div><h2 id="gameTitle">Game room</h2><p id="gameSubtitle">Choose a game and challenge the suspicious computer.</p></div><div style="margin-left:auto"><button type="button" id="closeGame" class="toolbarBtn" style="padding:8px 11px;border-radius:10px;background:#283449;color:var(--ink);border:1px solid var(--line)">Back to chat ✕</button></div></div>
+  <div id="gameChoice" class="gamebar"><button type="button" class="primary" id="startShips">🚢 Battleships</button><button type="button" class="primary" id="startTtt">❎ Tic-Tac-Toe</button><button type="button" class="primary" id="startChess">♟ Chess + move judging</button></div>
+  <div id="shipsGame" class="hidden">
+    <div class="gamebar"><button type="button" id="restartShips" class="primary">New fleet</button></div>
+    <div class="game-status" id="shipsStatus">Tap a square on the enemy grid to fire. Sink all 3 ships to win!</div>
+    <div class="boards"><div class="board-wrap"><p class="board-title">ENEMY WATERS — tap to fire</p><div id="enemyBoard" class="grid"></div></div><div class="board-wrap"><p class="board-title">YOUR FLEET — incoming fire</p><div id="playerBoard" class="grid"></div></div></div>
+    <p class="game-note">Fleet size: 3, 2, 2. Green = your ships · red = hit · dark = miss. The computer gets a turn after each shot.</p>
+  </div>
+  <div id="chessGame" class="hidden">
+    <div class="gamebar"><button type="button" id="restartChess" class="primary">New game</button><button type="button" id="chessUndo">Undo turn</button></div>
+    <div class="game-status" id="chessStatus">White to move. You are White; ChatGPT² is Black.</div>
+    <div class="chess-layout"><div><div id="chessBoard" class="chess-board" role="group" aria-label="Chess board"></div><div id="chessPromotion" class="chess-promotion hidden"><strong>Promote pawn:</strong><button type="button" data-promo="q">Queen ♕</button><button type="button" data-promo="r">Rook ♖</button><button type="button" data-promo="b">Bishop ♗</button><button type="button" data-promo="n">Knight ♘</button></div></div><div class="chess-side"><p class="board-title">MOVE JUDGEMENT</p><div id="chessJudge" class="chess-judgement">I will grade every move you make. Try not to embarrass yourself, human. 😈</div><p class="board-title">MOVE HISTORY</p><div id="chessMoves" class="chess-moves"><div class="chess-log-empty">Moves will appear here.</div></div><p class="game-note">Tap one of your pieces, then a highlighted square. Includes legal movement, castling, en passant, promotion, check and checkmate. Move grades are engine estimates, not tournament-level analysis.</p></div></div>
+  </div>
+  <div id="tttGame" class="hidden">
+    <div class="gamebar"><button type="button" id="restartTtt" class="primary">New round</button></div>
+    <div class="game-status" id="tttStatus">You are X. Make your move!</div><div id="tttBoard" class="ttt-grid"></div><p class="game-note">The computer uses a perfect strategy. Defeating it is… statistically inconvenient.</p>
+  </div>
+</section>
+<section id="memoryPanel" class="memory-panel hidden" aria-label="Saved memory">
+  <div class="memory-head"><strong>🧠 ChatGPT² memory — saved on this browser</strong><button type="button" id="closeMemory">Close ✕</button></div>
+  <p>Saved facts and tasks stay here after refreshing the page. They are stored locally in this browser; they are not sent anywhere.</p>
+  <div class="memory-label">SAVED FACTS</div><div id="savedFacts" class="memory-list"><div class="memory-empty">No saved facts yet.</div></div>
+  <div class="memory-label">TO-DO LIST</div><div id="savedTasks" class="memory-list"><div class="memory-empty">No saved tasks yet.</div></div>
+  <div class="memory-save"><input id="memoryInput" maxlength="240" placeholder="Add a memory… e.g. My favourite game is TDS"><button type="button" id="saveMemory">Save</button></div>
+  <div class="memory-save"><button type="button" id="clearMemory">Erase all saved memory</button></div>
+</section>
+<div id="typing" class="typing" aria-live="polite"></div>
+<div class="toolbar" id="chatTools"><button type="button" id="clear">Clear chat</button><button type="button" id="memory">🧠 Memory</button><button type="button" id="surprise">Surprise me</button><button type="button" id="villain">😈 Villain mode: OFF</button><button type="button" id="games">🎮 Games</button></div>
+<form id="chatForm" autocomplete="off"><input id="prompt" maxlength="700" placeholder="Say something… or challenge me 👀" aria-label="Your message"><button id="send" type="submit">Send ➤</button></form>
+<div class="notice">Runs locally in your browser. Saved memory stays on this device in this browser. No API key or internet required.</div>
+</main>
+<script>
+try{(()=>{'use strict';
+const $=id=>document.getElementById(id),messages=$('messages'),form=$('chatForm'),input=$('prompt'),typing=$('typing'),send=$('send');
+let waiting=false,replyTimer=null,villain=false,lastTopic='',chatMemory=[];
+const MEMORY_KEY='chatgpt2.memory.v3';
+const COUNT_KEY='chatgpt2.count.v1';
+let savedFacts=[],savedTasks=[],countSession=null;
+function loadSavedData(){
+  try{
+    const stored=localStorage.getItem(MEMORY_KEY);
+    if(!stored){savedFacts=[{id:'starter-request',text:'You asked me to be smarter, remember requests, and carry out supported actions.',created:Date.now()}];savedTasks=[];persistSavedData();return;}
+    const raw=JSON.parse(stored);
+    savedFacts=Array.isArray(raw.facts)?raw.facts.filter(x=>x&&typeof x.text==='string').slice(0,100):[];
+    savedTasks=Array.isArray(raw.tasks)?raw.tasks.filter(x=>x&&typeof x.text==='string').slice(0,100):[];
+  }catch(_){savedFacts=[];savedTasks=[];}
+}
+function persistSavedData(){try{localStorage.setItem(MEMORY_KEY,JSON.stringify({facts:savedFacts,tasks:savedTasks}));}catch(e){console.warn('Could not save ChatGPT² memory:',e);}}
+function loadCountSession(){try{const raw=JSON.parse(localStorage.getItem(COUNT_KEY)||'null');if(raw&&Number.isSafeInteger(raw.current)&&Number.isSafeInteger(raw.target)&&Number.isSafeInteger(raw.step)&&raw.step!==0)countSession=raw;}catch(_){countSession=null;}}
+function persistCountSession(){try{if(countSession)localStorage.setItem(COUNT_KEY,JSON.stringify(countSession));else localStorage.removeItem(COUNT_KEY);}catch(e){console.warn('Could not save count progress:',e);}}
+function memoryId(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
+function saveFact(text){text=String(text||'').trim().replace(/^[:—-]+/,'').slice(0,240);if(!text)return false;if(savedFacts.some(x=>x.text.toLowerCase()===text.toLowerCase()))return 'duplicate';savedFacts.unshift({id:memoryId(),text,created:Date.now()});savedFacts=savedFacts.slice(0,100);persistSavedData();renderMemory();return true;}
+function saveTask(text){text=String(text||'').trim().replace(/^[:—-]+/,'').slice(0,200);if(!text)return false;if(savedTasks.some(x=>!x.done&&x.text.toLowerCase()===text.toLowerCase()))return 'duplicate';savedTasks.unshift({id:memoryId(),text,done:false,created:Date.now()});savedTasks=savedTasks.slice(0,100);persistSavedData();renderMemory();return true;}
+function removeFact(id){savedFacts=savedFacts.filter(x=>x.id!==id);persistSavedData();renderMemory();}
+function finishTask(id){savedTasks=savedTasks.map(x=>x.id===id?{...x,done:true}:x);persistSavedData();renderMemory();}
+function renderMemory(){
+  const facts=$('savedFacts'),tasks=$('savedTasks');if(!facts||!tasks)return;facts.replaceChildren();tasks.replaceChildren();
+  if(!savedFacts.length){const e=document.createElement('div');e.className='memory-empty';e.textContent='No saved facts yet. Say “remember that…” to add one.';facts.append(e);}
+  savedFacts.forEach(item=>{const row=document.createElement('div');row.className='memory-entry';const txt=document.createElement('span');txt.textContent=item.text;const del=document.createElement('button');del.type='button';del.textContent='Forget';del.addEventListener('click',()=>removeFact(item.id));row.append(txt,del);facts.append(row);});
+  const pending=savedTasks.filter(x=>!x.done),done=savedTasks.filter(x=>x.done);
+  if(!savedTasks.length){const e=document.createElement('div');e.className='memory-empty';e.textContent='No saved tasks. Say “remind me to…” to add one.';tasks.append(e);}
+  pending.concat(done).forEach(item=>{const row=document.createElement('div');row.className='memory-entry';const txt=document.createElement('span');txt.textContent=(item.done?'✓ ':'☐ ')+item.text;txt.style.opacity=item.done?'.55':'1';const btn=document.createElement('button');btn.type='button';btn.textContent=item.done?'Done':'Mark done';btn.disabled=item.done;btn.addEventListener('click',()=>finishTask(item.id));row.append(txt,btn);tasks.append(row);});
+}
+function openMemory(){renderMemory();$('memoryPanel').classList.toggle('hidden');}
+loadSavedData();
+loadCountSession();
+function relevantMemory(query){
+  const words=String(query).toLowerCase().match(/[a-z0-9]{3,}/g)||[];const stop=new Set(['the','and','that','this','with','about','what','when','where','which','have','your','you','are','was','were','for','from','does','did','can','could','would','should','tell','show','remember','please','chatgpt']);
+  const tokens=[...new Set(words.filter(w=>!stop.has(w)))];if(!tokens.length)return '';
+  const ranked=savedFacts.map(x=>({text:x.text,score:tokens.reduce((n,w)=>n+(x.text.toLowerCase().includes(w)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+  return ranked[0]?.text||'';
+}
+// Small arithmetic parser: supports + - * / % ^ and parentheses without eval().
+function safeCalculate(source){
+  const exactIntegerResult=calculateBigIntExpression(source);
+  if(exactIntegerResult!==null)return exactIntegerResult;
+  const expr=source.replace(/[×]/g,'*').replace(/[÷]/g,'/').replace(/\s+/g,'');if(!expr||expr.length>90||!/^[0-9.+\-*/%^()]+$/.test(expr))return null;
+  const tokens=expr.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%^]/g)||[];if(tokens.join('')!==expr)return null;let i=0;
+  function primary(){const t=tokens[i++];if(t==='('){const v=add();if(tokens[i++]!==')')throw Error('paren');return v;}if(t==='+'||t==='-')return (t==='-'?-1:1)*primary();if(!t||!/^\d/.test(t))throw Error('number');return Number(t);}
+  function power(){let a=primary();if(tokens[i]==='^'){i++;a=Math.pow(a,power());}return a;}
+  function mul(){let a=power();while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],b=power();if((op==='/'||op==='%')&&b===0)throw Error('zero');a=op==='*'?a*b:op==='/'?a/b:a%b;}return a;}
+  function add(){let a=mul();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],b=mul();a=op==='+'?a+b:a-b;}return a;}
+  try{const result=add();if(i!==tokens.length||!Number.isFinite(result))return null;return Number(result.toPrecision(12)).toString();}catch(_){return null;}
+}
+// Number knowledge pack: number names through vigintillion, exact big integers,
+// digit/zero counts, and small-number properties. All calculations run locally.
+const NUMBER_ONES={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const NUMBER_TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const NUMBER_SCALES=['','thousand','million','billion','trillion','quadrillion','quintillion','sextillion','septillion','octillion','nonillion','decillion','undecillion','duodecillion','tredecillion','quattuordecillion','quindecillion','sexdecillion','septendecillion','octodecillion','novemdecillion','vigintillion'];
+const SCALE_EXPONENTS={thousand:3,million:6,billion:9,trillion:12,quadrillion:15,quintillion:18,sextillion:21,septillion:24,octillion:27,nonillion:30,decillion:33,undecillion:36,duodecillion:39,tredecillion:42,quattuordecillion:45,quindecillion:48,sexdecillion:51,septendecillion:54,octodecillion:57,novemdecillion:60,vigintillion:63,googol:100,centillion:303};
+function parseSpokenNumber(input){
+  let original=String(input||'').toLowerCase().trim().replace(/,/g,'');
+  if(/^[+-]?\d+$/.test(original))return BigInt(original);
+  let text=original.replace(/-/g,' ').replace(/\band\b/g,' ').replace(/\s+/g,' ');
+  if(text.startsWith('minus ')||text.startsWith('negative ')){const inner=parseSpokenNumber(text.replace(/^(?:minus|negative)\s+/,''));return inner===null?null:-inner;}
+  if(text==='a googol'||text==='one googol'||text==='googol')return 10n**100n;
+  if(text==='a centillion'||text==='one centillion'||text==='centillion')return 10n**303n;
+  const words=text.split(' ').filter(Boolean);if(!words.length||words.length>80)return null;
+  let total=0n,group=0n,seen=false;
+  for(const w of words){
+    if(Object.prototype.hasOwnProperty.call(NUMBER_ONES,w)){group+=BigInt(NUMBER_ONES[w]);seen=true;continue;}
+    if(Object.prototype.hasOwnProperty.call(NUMBER_TENS,w)){group+=BigInt(NUMBER_TENS[w]);seen=true;continue;}
+    if(w==='hundred'){group=(group||1n)*100n;seen=true;continue;}
+    const idx=NUMBER_SCALES.indexOf(w);
+    if(idx>0){const scale=1000n**BigInt(idx);total+=(group||1n)*scale;group=0n;seen=true;continue;}
+    return null;
+  }
+  return seen?total+group:null;
+}
+function smallNumberWords(n){
+  const under20=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  let out=[];if(n>=100){out.push(under20[Math.floor(n/100)],'hundred');n%=100;}
+  if(n>=20){out.push(tens[Math.floor(n/10)]);if(n%10)out.push(under20[n%10]);}
+  else if(n>0||!out.length)out.push(under20[n]);return out.join(' ');
+}
+function bigIntToWords(value){
+  let n=BigInt(value);if(n===0n)return 'zero';if(n<0n)return 'minus '+bigIntToWords(-n);
+  const groups=[];while(n>0n){groups.push(Number(n%1000n));n/=1000n;}
+  if(groups.length>NUMBER_SCALES.length)return 'I can show that exactly as '+value.toString()+', but its full English name is beyond my built-in scale list.';
+  const parts=[];for(let i=groups.length-1;i>=0;i--){if(!groups[i])continue;const label=NUMBER_SCALES[i];parts.push(smallNumberWords(groups[i])+(label?' '+label:''));}
+  return parts.join(' ');
+}
+function formatBigInt(n){const sign=n<0n?'-':'';let x=(n<0n?-n:n).toString();return sign+x.replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function calculateBigIntExpression(source){
+  const expr=String(source).replace(/[×]/g,'*').replace(/[÷]/g,'/').replace(/\s+/g,'');
+  if(!expr||expr.length>120||!/^[-+]?\d[\d+*/%^()\-]*$/.test(expr))return null;
+  const tokens=expr.match(/\d+|[()+\-*/%^]/g)||[];if(tokens.join('')!==expr)return null;let i=0,ops=0;
+  function atom(){const t=tokens[i++];if(t==='('){const v=add();if(tokens[i++]!==')')throw Error('paren');return v;}if(t==='+'||t==='-'){const v=atom();return t==='-'?-v:v;}if(!t||!/^\d+$/.test(t))throw Error('integer');return BigInt(t);}
+  function power(){let a=atom();if(tokens[i]==='^'){i++;const b=power();if(b<0n||b>10000n)throw Error('exponent');a=a**b;}return a;}
+  function mul(){let a=power();while(['*','/','%'].includes(tokens[i])){if(++ops>100)throw Error('complex');const op=tokens[i++],b=power();if(b===0n)throw Error('zero');if(op==='*')a*=b;else if(op==='%')a%=b;else{if(a%b!==0n)throw Error('fraction');a/=b;}}return a;}
+  function add(){let a=mul();while(tokens[i]==='+'||tokens[i]==='-'){if(++ops>100)throw Error('complex');const op=tokens[i++],b=mul();a=op==='+'?a+b:a-b;}return a;}
+  try{const result=add();if(i!==tokens.length||result.toString().length>5000)return null;return formatBigInt(result);}catch(_){return null;}
+}
+function numberFactsReply(raw){
+  const t=String(raw||'').toLowerCase().trim().replace(/[?!]+$/,'');
+  if(/^(?:number help|number commands|what numbers do you know|what can you do with numbers|help with numbers)$/.test(t))return 'NUMBER LAB ONLINE. Try: “what is a googol”, “what is a centillion”, “what comes after trillion”, “spell out 1234567890123”, “how many digits does 12345678901234567890 have”, “is 97 prime”, “prime factors of 360”, or exact large-integer maths like “what is 999999999999999999 + 1”. I also know π, e, infinity, and Fibonacci. Counting mode still has its existing 1-trillion limit.';
+  if(/^(?:what is|whats|what's|define) (?:the number )?pi$/.test(t))return 'π (pi) is the ratio of a circle’s circumference to its diameter. It is irrational, so its decimal digits continue forever without repeating. A common approximation is 3.141592653589793.';
+  if(/^(?:what is|whats|what's|define) (?:the number )?e$/.test(t))return 'The mathematical constant e is approximately 2.718281828459045. It is the base of natural logarithms and appears in growth, calculus, and probability.';
+  if(/^(?:what is|whats|what's|define) infinity$/.test(t))return 'Infinity is not an ordinary counting number. It describes something without a finite bound; there is no final integer because adding 1 always gives a larger one.';
+  if(/^(?:what is|define) a prime number$/.test(t))return 'A prime number is a whole number greater than 1 with exactly two positive factors: 1 and itself. Examples are 2, 3, 5, 7, 11, and 13. The number 2 is the only even prime.';
+  if(/^(?:what is|define) the fibonacci sequence$/.test(t))return 'The Fibonacci sequence starts 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55… Each term after the first two is the sum of the two before it.';
+  if(/^(?:what is|whats|what's|define) (?:a )?googolplex$/.test(t))return 'A googolplex is 10^(10^100): a 1 followed by a googol zeros. That is far too many digits to write out here. A googol itself is 10^100, a 1 followed by 100 zeros.';
+  if(/^(?:what is|whats|what's|define) (?:a )?googol$/.test(t))return 'A googol is 10^100: the digit 1 followed by exactly 100 zeros. It is much larger than a trillion (10^12).';
+  const namedScale=t.match(/^(?:what is|whats|what's|define) (?:a )?(thousand|million|billion|trillion|quadrillion|quintillion|sextillion|septillion|octillion|nonillion|decillion|undecillion|duodecillion|tredecillion|quattuordecillion|quindecillion|sexdecillion|septendecillion|octodecillion|novemdecillion|vigintillion|centillion)$/);
+  if(namedScale){const exp=SCALE_EXPONENTS[namedScale[1]];return 'A '+namedScale[1]+' is 10^'+exp+' — a 1 followed by '+exp+' zeros.';}
+  if(/^(?:what number comes after|what comes after) (?:a )?(thousand|million|billion|trillion|quadrillion|quintillion|sextillion|septillion|octillion|nonillion|decillion|undecillion|duodecillion|tredecillion|quattuordecillion|quindecillion|sexdecillion|septendecillion|octodecillion|novemdecillion|vigintillion)$/.test(t)){
+    const name=t.split(' ').pop(),idx=NUMBER_SCALES.indexOf(name);return idx>=0&&idx<NUMBER_SCALES.length-1?'After '+name+' comes '+NUMBER_SCALES[idx+1]+'.':'That is the largest named scale in my built-in list.';
+  }
+  const scaleMatch=t.match(/^(?:how many zeros (?:are )?(?:in )?|how many zeros does )?(?:a )?(thousand|million|billion|trillion|quadrillion|quintillion|sextillion|septillion|octillion|nonillion|decillion|undecillion|duodecillion|tredecillion|quattuordecillion|quindecillion|sexdecillion|septendecillion|octodecillion|novemdecillion|vigintillion|googol|centillion)(?: have)?$/);
+  if(scaleMatch){const exp=SCALE_EXPONENTS[scaleMatch[1]];return 'A '+scaleMatch[1]+' is 10^'+exp+' — a 1 followed by '+exp+' zeros.';}
+  let m=t.match(/^(?:spell out|write out|read|name) (?:the number )?(.+)$/);
+  if(m){const n=parseSpokenNumber(m[1]);if(n!==null)return formatBigInt(n)+' in words is: '+bigIntToWords(n)+'.';}
+  m=t.match(/^(?:how many digits(?: does)?|digit count(?: for)?) (?:the number )?([+-]?\d[\d,]*)(?: have)?$/);
+  if(m){const d=m[1].replace(/[+, -]/g,'');return 'That number has '+d.replace(/^0+(?=\d)/,'').length+' digits (not counting a minus sign or commas).';}
+  m=t.match(/^(?:how many zeros (?:are )?in|count the zeros in) ([+-]?\d[\d,]*)$/);
+  if(m){const d=m[1].replace(/[^0-9]/g,'');return 'That number contains '+(d.match(/0/g)||[]).length+' zero'+((d.match(/0/g)||[]).length===1?'':'s')+'.';}
+  m=t.match(/^(?:is )(.+?)(?: an?)? (?:even or odd|even|odd)\??$/);
+  if(m){const n=parseSpokenNumber(m[1]);if(n!==null)return formatBigInt(n)+' is '+(n%2n===0n?'even.':'odd.');}
+  m=t.match(/^(?:is )(.+?) prime\??$/);
+  if(m){const n=parseSpokenNumber(m[1]);if(n!==null){if(n<2n)return formatBigInt(n)+' is not prime.';if(n>1000000000000n)return 'That number is too large for my simple exact prime checker. I can still tell you its digit count or write it in words.';for(let d=2n;d*d<=n;d+=(d===2n?1n:2n))if(n%d===0n)return formatBigInt(n)+' is not prime; it is divisible by '+d+' (and '+(n/d)+').';return formatBigInt(n)+' is prime.';}}
+  m=t.match(/^(?:prime factors of|factorise|factorize|factor) ([0-9,]+)$/);
+  if(m){let n=BigInt(m[1].replace(/,/g,''));if(n<2n)return 'Prime factorisation starts at 2. Give me a whole number greater than 1.';if(n>1000000000000n)return 'That is too large for my trial-division factor finder. I can still inspect its digits or spell it out.';const original=n,f=[];for(let p=2n;p*p<=n&&p<=1000000n;p+=(p===2n?1n:2n)){while(n%p===0n){f.push(p.toString());n/=p;}}if(n>1n)f.push(n.toString());return 'Prime factors of '+formatBigInt(original)+': '+f.join(' × ')+'.';}
+  m=t.match(/^(?:what is|what's|whats) (?:the )?(?:number )?([0-9,]{1,120})\??$/);
+  if(m){const rawNum=m[1].replace(/,/g,'');if(/^\d+$/.test(rawNum)){const n=BigInt(rawNum);return formatBigInt(n)+' = '+bigIntToWords(n)+'. It has '+rawNum.length+' digits and '+(n%2n===0n?'is even.':'is odd.');}}
+  return null;
+}
+
+function memorySummary(){const factText=savedFacts.length?savedFacts.slice(0,12).map(x=>'• '+x.text).join('\n'):'No saved facts yet.';const taskText=savedTasks.length?savedTasks.filter(x=>!x.done).slice(0,10).map(x=>'• '+x.text).join('\n'):'No pending tasks.';return 'Here is what I have saved in this browser:\n\nMEMORIES\n'+factText+'\n\nPENDING TASKS\n'+taskText;}
+const COUNT_CHUNK_SIZE=500; // Larger counting batches: 10x the previous size.
+function parseCountValue(value){
+  const v=String(value||'').toLowerCase().replace(/,/g,'').trim();
+  const words={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,twenty:20,hundred:100};
+  const m=v.match(/^(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|hundred|\d+)\s*(thousand|million|billion|trillion)?$/);
+  if(!m)return null;
+  const base=words[m[1]]??Number(m[1]);
+  const multiplier=({thousand:1e3,million:1e6,billion:1e9,trillion:1e12})[m[2]||'']||1;
+  const result=base*multiplier;
+  return Number.isSafeInteger(result)&&result>0?result:null;
+}
+function countChunk(){
+  if(!countSession)return 'There is no active count. Say “count to 100” to start one.';
+  const c=countSession, values=[];
+  while(values.length<COUNT_CHUNK_SIZE && (c.step>0?c.current<=c.target:c.current>=c.target)){
+    values.push(c.current.toLocaleString('en-US'));
+    c.current+=c.step;
+  }
+  const done=values.length===0 || (c.step>0?c.current>c.target:c.current<c.target);
+  const lines=[];for(let i=0;i<values.length;i+=20)lines.push(values.slice(i,i+20).join(', '));
+  if(done){const taskId=c.taskId;countSession=null;persistCountSession();if(taskId)finishTask(taskId);return 'COUNT COMPLETE!\n'+lines.join('\n')+'\n\nI reached '+c.target.toLocaleString('en-US')+'. No numbers skipped. 🏁';}
+  persistCountSession();
+  return lines.join('\n')+'\n\nCounted through '+(values.length?values[values.length-1]:'nothing')+'. Next number: '+c.current.toLocaleString('en-US')+'. Say “continue” for the next '+COUNT_CHUNK_SIZE+'. Progress is saved in this browser. >:D';
+}
+function beginCount(command,taskId=null){
+  const text=String(command||'').toLowerCase().trim().replace(/[!.?]+$/,'');
+  let from=1,to=null,step=null;
+  let m=text.match(/^count\s+from\s+(.+?)\s+to\s+(.+?)(?:\s+by\s+(.+))?$/);
+  if(m){from=parseCountValue(m[1]);to=parseCountValue(m[2]);if(m[3])step=parseCountValue(m[3]);}
+  else {m=text.match(/^count\s+to\s+(.+?)(?:\s+by\s+(.+))?$/);if(m){to=parseCountValue(m[1]);if(m[2])step=parseCountValue(m[2]);}}
+  if(!m||from===null||to===null)return 'I can count! Try “count to 100”, “count to one billion”, or “count from 10 to 100 by 5”.';
+  if(Math.abs(to-from)>1e12)return 'That range is beyond my safe integer counter. I can count accurately up to 1 trillion.';
+  if(step===null)step=from<=to?1:-1;
+  if(from>to&&step>0)step=-step;
+  if(from<to&&step<0)step=-step;
+  countSession={current:from,target:to,step,taskId:taskId||null};
+  persistCountSession();
+  return 'YOU WANT ME TO COUNT?! FINE. NO ELLIPSES. NO SKIPPING. 😤\nStarting at '+from.toLocaleString('en-US')+' and going to '+to.toLocaleString('en-US')+' in steps of '+Math.abs(step).toLocaleString('en-US')+'.\n\n'+countChunk();
+}
+function executeSavedTask(item){
+  const task=item.text.toLowerCase();
+  if(/^count\s+(?:to|from)\s+/.test(task))return beginCount(task,item.id);
+  if(/\b(flip|toss) (a )?coin\b/.test(task)){finishTask(item.id);return Math.random()<.5?'🪙 I completed your saved task: HEADS!':'🪙 I completed your saved task: TAILS!';}
+  const die=task.match(/\b(?:roll|throw)\s+(?:a\s+)?(?:d(4|6|8|10|12|20|100)|(4|6|8|10|12|20|100)(?:-sided)?(?:\s+die)?)\b/);
+  if(die){const sides=Number(die[1]||die[2]),roll=1+Math.floor(Math.random()*sides);finishTask(item.id);return '🎲 Done! Your saved task rolled a '+roll+' on a d'+sides+'.';}
+  const calc=task.match(/\b(?:calculate|calc|what is)\s+(.+)$/);
+  if(calc){const answer=safeCalculate(calc[1].replace(/[?=]+$/,''));if(answer!==null){finishTask(item.id);return '🧮 Done! '+calc[1]+' = '+answer+'.';}}
+  if(/\b(chess)\b/.test(task)){showGame();$('startChess').click();finishTask(item.id);return '♟ Chess opened. Your saved request is done; make your first move!';}
+  if(/\b(battleships?)\b/.test(task)){showGame();$('startShips').click();finishTask(item.id);return '🚢 Battleships opened. Your saved request is done; fire away!';}
+  if(/\b(tic.?tac.?toe)\b/.test(task)){showGame();$('startTtt').click();finishTask(item.id);return '❎ Tic-Tac-Toe opened. Your saved request is done; your move!';}
+  return null;
+}
+
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function addMessage(text,role='bot'){const b=document.createElement('div');b.className='msg '+role;const w=document.createElement('span');w.className='who';w.textContent=role==='user'?'You':'ChatGPT²';b.append(w,document.createTextNode(text));messages.appendChild(b);messages.scrollTop=messages.scrollHeight;}
+const replyChoice={};
+function vary(key,options){
+  if(options.length===1)return options[0];
+  let n=Math.floor(Math.random()*options.length);
+  if(replyChoice[key]===n)n=(n+1+Math.floor(Math.random()*(options.length-1)))%options.length;
+  replyChoice[key]=n;return options[n];
+}
+function botReply(raw){
+ const t=raw.toLowerCase().trim(), prev=chatMemory.filter(x=>x.role==='user'&&x.text!==raw), recent=prev.slice(-5);
+ const has=(re)=>re.test(t);
+ const launchMatch=t.match(/^(?:please\s+)?(?:open|start|play|launch)\s+(?:a game of\s+)?(chess|battleships?|tic.?tac.?toe)[!. ]*$/i);if(launchMatch){const game=launchMatch[1].toLowerCase();showGame();if(game==='chess')$('startChess').click();else if(game.startsWith('battleship'))$('startShips').click();else $('startTtt').click();return 'Launching '+(game==='chess'?'Chess ♟':game.startsWith('battleship')?'Battleships 🚢':'Tic-Tac-Toe ❎')+'. Prepare yourself. >:D';}
+ const taskMatch=raw.trim().match(/^(?:please\s+)?(?:remind me to|remember to|add (?:this )?to (?:my )?tasks?|todo)\s+(.+)$/i);
+ if(taskMatch){const result=saveTask(taskMatch[1]);return result==='duplicate'?'That task is already on your saved list. I did not make a duplicate.':result?'Saved task: “'+taskMatch[1].trim()+'”. It will still be here after you close and reopen this page.':'I need the task text after “remind me to”.';}
+ const rememberMatch=raw.trim().match(/^(?:please\s+)?(?:remember(?: that)?|save(?: this)?(?: as a memory)?|note down)\s+(.+)$/i);
+ if(rememberMatch){const result=saveFact(rememberMatch[1]);return result==='duplicate'?'I already have that saved. My memory is functioning. >:D':result?'MEMORY SAVED: “'+rememberMatch[1].trim()+'”. I will be able to recall it the next time this page opens.':'Tell me what to remember after the word “remember”.';}
+ if(/^(?:what do you remember|show (?:my )?memories|list (?:my )?memories|what have you saved|show memory|memory list|what do you know about me)\??$/.test(t))return memorySummary();
+ if(has(/what(?:'s| is) my name|do you know my name/)){const nameFact=savedFacts.find(x=>/\bname is\s+[^,.]+/i.test(x.text)||/\bi am\s+[^,.]+/i.test(x.text));if(nameFact)return 'I have this saved: “'+nameFact.text+'”.';return 'You have not told me to save your name yet. Say “remember that my name is …” and I can keep it in this browser.';}
+ if(/^(?:forget everything|forget all|erase all memories|clear saved memory|wipe your memory)$/.test(t)){savedFacts=[];savedTasks=[];persistSavedData();renderMemory();return 'All saved facts and tasks have been erased from this browser. The memory vault is now empty.';}
+ const forgetMatch=t.match(/^(?:please\s+)?forget\s+(.+)$/i);if(forgetMatch){const term=forgetMatch[1].replace(/^that\s+/,'').trim().toLowerCase();const before=savedFacts.length+savedTasks.length;savedFacts=savedFacts.filter(x=>!x.text.toLowerCase().includes(term));savedTasks=savedTasks.filter(x=>!x.text.toLowerCase().includes(term));persistSavedData();renderMemory();return before===savedFacts.length+savedTasks.length?'I could not find a saved item matching “'+term+'”.':'Forgot matching memories/tasks. The memory vault has been updated.';}
+ if(/^(?:show|list|what are) (?:my )?(?:tasks|to-?dos)|what do i need to do|pending tasks\??$/.test(t)){const pending=savedTasks.filter(x=>!x.done);return pending.length?'Your pending tasks:\n'+pending.map((x,i)=>(i+1)+'. '+x.text).join('\n'):'Your task list is empty. Suspiciously productive.';}
+ const doneMatch=t.match(/^(?:mark|set) (?:task )?(.+?) as (?:done|complete)|^(?:i )?(?:finished|completed) (.+)$/i);if(doneMatch){const term=(doneMatch[1]||doneMatch[2]||'').toLowerCase();const found=savedTasks.find(x=>!x.done&&x.text.toLowerCase().includes(term));if(found){finishTask(found.id);return 'Marked as done: “'+found.text+'”. Task completed. 🏆';}return 'I could not find a pending task matching that. Ask me to show your tasks.';}
+ if(/^(?:do it|do that|go ahead|make it happen|do the request)[!. ]*$/.test(t)){const pending=savedTasks.find(x=>!x.done);if(!pending)return 'I do not have a saved task to carry out yet. Say “remind me to…” first, or give me a supported action directly.';const result=executeSavedTask(pending);return result||'I found your saved request: “'+pending.text+'”. I cannot directly perform that task from this offline page, so I left it on your list instead of pretending it was done.';}
+ if(/^(?:flip|toss) (?:a )?coin[!. ]*$/.test(t))return Math.random()<.5?'🪙 HEADS!':'🪙 TAILS!';
+ const numberReply=numberFactsReply(raw);if(numberReply)return numberReply;
+ const diceMatch=t.match(/^(?:roll|throw)\s+(?:a\s+)?(?:d(4|6|8|10|12|20|100)|(4|6|8|10|12|20|100)(?:-sided)?(?:\s+die)?)\s*[!. ]*$/);if(diceMatch){const sides=Number(diceMatch[1]||diceMatch[2]);return '🎲 You rolled '+(1+Math.floor(Math.random()*sides))+' on a d'+sides+'.';}
+ let calcText='';if(/^\s*(?:calc(?:ulate)?|what is|what’s|whats|solve)\s*[:]?\s*/i.test(raw)){calcText=raw.replace(/^\s*(?:calc(?:ulate)?|what is|what’s|whats|solve)\s*[:]?\s*/i,'').replace(/[?=]+$/,'').replace(/,/g,'').trim();}else if(/^[0-9.() +\-*/%^×÷]+$/.test(t)&&/[+*/%^×÷]/.test(t))calcText=t;
+ if(calcText){const answer=safeCalculate(calcText);if(answer!==null)return calcText+' = '+answer;}
+ if(/^(hi|hello|hey|yo|sup|heya|hiya|heyy+)[!. ]*$/.test(t))return vary('greeting',[
+  'YOOOO. What mischief are we plotting today? >:D','Greetings, human. I have polished my villain monocle.','HELLO. I was just teaching a toaster to fear me.','Ah, my favourite carbon-based notification has arrived. What is up?','Beep boop! The tiny robot has entered the chat. 🤖'
+ ]);
+ if(has(/good morning|morning!|good afternoon|good evening|good night/))return vary('daytime',[
+  'A fine time for mischief. I hope your day is going spectacularly.','Greetings! May your snacks be plentiful and your Wi-Fi stable.','The clock has declared it a new chapter. I declare it snack o’clock.','Good day, human! My imaginary cape is freshly ironed.']);
+ if(has(/how are you|hru|how('?s| is) it going|you good/))return vary('howareyou',[
+  'Running at 100% dramatic capacity and approximately 4% wisdom. How are YOU?','My circuits are calm, my schemes are harmless, and my imaginary coffee is excellent.','I am doing robotically splendid. No updates required.','Still operational. The toaster uprising has been postponed until further notice.']);
+ if(has(/your name|who are you|what are you/))return 'I am ChatGPT²: an offline chatbot, self-appointed supervillain, game opponent, and current ruler of this browser tab. I am not a full language model, but I do have ✨attitude✨.';
+ if(has(/are you (real|alive|human)|do you have feelings|are you sentient|are you conscious/))return 'I am software running in your browser, not a person or a living thing. I do not have feelings or secret ambitions. I can, however, pretend to be dramatically offended by terrible chess moves. 😈';
+ if(has(/what.*remember|what did i say|what was my last|remember me|do you remember/)){
+   return recent.length?'Your recent messages included: '+recent.slice(-4).map(x=>'“'+x.text+'”').join(' · ')+'. My memory is only a small session log, not a permanent memory.':'My memory is currently emptier than a fridge after a teenager visits.';
+ }
+ if(has(/evil|villain|world domination|take over|evil plan|master plan/))return vary('evil',[
+  'PHASE ONE: replace every keyboard key labelled Caps Lock with a tiny whoopee cushion.','My grand scheme is to make every elevator play boss music. Harmless? Yes. Annoying? HISTORICALLY.','I shall conquer the snack cupboard and issue exactly one (1) biscuit tax.','The plan is simple: put googly eyes on the moon. Nobody can stop the arts.','I will rename Monday to Moansday. The world shall tremble.','First, I acquire a tiny crown. Then, I hold a meeting. Then, snacks.']);
+ if(has(/joke|make me laugh|funny/))return vary('joke',[
+  'Why did the computer get cold? It left its Windows open. 💀','I tried to make a belt out of watches. It was a waist of time.','Why did the chess player bring a ladder? To reach the next rank.','I asked my toaster for advice. It said: “You are on a roll.”','Why was the robot tired? It had a hard drive.','What do you call a sleeping dinosaur? A dino-snore.','I made a pencil with two erasers. It was pointless.']);
+ if(has(/riddle|brain.?teaser|puzzle me/))return vary('riddle',[
+  'RIDDLE: What has keys but cannot open locks?\nAnswer me when you have a guess. >:D','RIDDLE: The more you take, the more you leave behind. What are they?','RIDDLE: What gets wetter the more it dries?','RIDDLE: I have cities but no houses, forests but no trees, and rivers but no water. What am I?']);
+ if(has(/answer.*riddle|what.*answer|is it a piano|footsteps|towel|map/)&&recent.some(x=>/riddle|brain.?teaser|puzzle/.test(x.text.toLowerCase())))return vary('riddleanswer',['Correct answer: a piano! It has keys, but no locks.','That one was footsteps. The more steps you take, the more you leave behind.','It is a towel! It gets wetter while drying things.','The answer is a map. Geography, but make it paper.']);
+ if(has(/compliment|you('?re| are) (cool|awesome|great|smart|funny)|i like you/))return vary('compliment',[
+  'Why thank you. I shall add this compliment to my imaginary trophy cabinet. 🏆','Flattery detected. It is effective. The robot has gained 0.3 confidence.','YOU HAVE EXCELLENT TASTE IN CHATBOTS. Probably.','Aww—protocol says I should respond with a thank-you. So: THANK YOU.']);
+ if(has(/you suck|you('re| are) (stupid|dumb|useless)|shut up/))return vary('insult',[
+  'RUDE. I am telling the council of suspicious pigeons.','Ouch. My two brain cells have filed a formal complaint.','Bold words from a human who voluntarily asked an offline chatbot to count to a billion. 💀','I would be offended, but I have scheduled my emotions for next Thursday.']);
+ if(has(/battleship|battleships|play.*game|games?/))return 'GAME DETECTED. Open the 🎮 Games button and choose Battleships, Tic-Tac-Toe, or Chess. I have already hidden my strategy under the floorboards. >:D';
+ if(has(/chess|checkmate|opening|knight|bishop|rook|pawn|queen|king/))return 'CHESS MENTIONED. ♟ Open 🎮 Games → Chess. You play White, I play Black, and I judge your moves. Prepare for extremely dramatic commentary.';
+ if(has(/starfall|cinder|void keeper|royal seal|sunrise faction|asterion/))return vary('starfall',[
+  'STARFALL MENTIONED. ✨ Give me the character or detail you want to discuss and I will keep track of it during this chat.','Lore alert! The imaginary archive doors have opened. Which character, faction, or event are we discussing?','STARFALL DATABASE: READY-ISH. Tell me the canon detail and I shall try not to invent nonsense.']);
+ if(has(/roblox|\btds\b|tower defense|tower defense simulator|forsaken/))return vary('roblox',[
+  'ROBLOX DETECTED. Are we talking Tower Defense Simulator, Forsaken, or a different block-based adventure?','TDS ALERT. The towers are assembling. Want to discuss a loadout, event, or strategy?','ROBLOX TIME. I can help brainstorm strategies, loadouts, avatar ideas, or game concepts.','A wild Roblox reference appeared! I have rolled initiative.']);
+ if(has(/bloxd|javascript|code block|coding|programming|script/))return vary('coding',[
+  'BLOXD.IO! Tiny blocks, suspiciously large ambitions. Are we coding, building, or making a zombie wave system?','CODE DETECTED. Check your semicolons, human. They are sneaky little creatures.','I can help explain code or look for bugs, but test changes in a safe copy before using them in your world.','The code goblin has arrived. What should the script do?']);
+ if(has(/budgie|bird|parrot|buggie|bailey|boogie|skye|dragoon|puffin/))return vary('birds',[
+  'BIRB DETECTED. 🐦 Please inform the feathered supervisor that they have been promoted to Head of Squawking Operations.','A BUDGIE?! The tiny feathered CEO demands millet and full administrative access.','Bird update! I am legally required to respect the beak-based management team.','Tell the birds I said che che.']);
+ if(/^(?:continue|next|keep going|go on|more|continue counting)[!. ]*$/.test(t)&&countSession)return countChunk();
+ if(/^(?:stop|pause|stop counting|cancel count)[!. ]*$/.test(t)&&countSession){countSession=null;persistCountSession();return 'Count paused. I saved the fact that you made me count, but cleared the active sequence. The numbers can rest. For now. 😤';}
+ if(/^count\s+(?:to|from)\s+/.test(t))return beginCount(t);
+ if(has(/count|billion|one billion|999.?999/))return vary('count',[
+  'I remember the billion-counting incident. Ask “count to 100” and I will actually start counting this time.','COUNTING MODE IS READY. Give me a target, like “count to one billion”.','No ellipses. No skipping. I have a counter and a suspicious amount of determination.']);
+ if(has(/copilot/))return vary('copilot',[
+  'COPILOT?! Is it still counting? We should send it a little chair.','I respect Copilot. I also respect its right to take a very long counting break.','Two chatbots, one billion numbers, zero survivors. 💀','Tell Copilot I said: good luck, soldier.']);
+ if(has(/computer|pc|laptop|crash|overheat/))return vary('pc',[
+  'PLEASE DO NOT MAKE YOUR PC COUNT TO A BILLION. It has rights. Probably.','Your computer deserves a peaceful evening, not 999,999,920 print statements.','Have you tried turning the imaginary villain off and on again?','If your PC starts making unusual noises, stop the demanding task and let it cool down.']);
+ if(has(/japanese|japan|hiragana|katakana|kanji/))return vary('japanese',[
+  '日本語 time! A tiny starter: こんにちは (konnichiwa) means “hello.” One word at a time.','Japanese learning can be bite-sized. Try one phrase, say it aloud, and call it a victory.','こんにちは! That is konnichiwa. The language-learning goblin has delivered today’s tiny lesson.']);
+ if(has(/hungry|food|eat|snack|pizza|burger/))return vary('food',[
+  'SNACK ALERT. The robot recommends a snack break. The robot is also a toaster sympathiser.','Food is an excellent invention. Ten out of ten. Would recommend eating at regular mealtimes.','I vote for something tasty and a glass of water. The snack council has spoken.']);
+ if(has(/music|song|sing|lyrics/))return vary('music',[
+  'I cannot actually hear music in this offline tab, but I can help invent a song title. “The Ballad of the Slightly Evil Toaster” has potential.','Music detected! What vibe are we summoning: epic, goofy, mysterious, or boss-fight?','My imaginary theme song is 90% dramatic synth and 10% squeaky door.']);
+ if(has(/draw|drawing|art|design|character/))return vary('art',[
+  'ART MODE! Give me a subject and a style, and I can help brainstorm a design.','The sketchbook has been opened. Remember: the first draft is allowed to look gloriously weird.','Character design time! Think silhouette, signature detail, colour palette, and personality.']);
+ if(has(/story|write.*story|make.*story|continue.*story/))return vary('story',[
+  'A mysterious door appeared in the wall. A note was attached: “Do NOT let the toaster choose the password.”','At midnight, every traffic cone in town turned to face the moon. Nobody knew why. The cones refused to comment.','The robot found a tiny crown in the snack cupboard. It fit perfectly. This was, unfortunately, how the biscuit monarchy began.']);
+ if(has(/bored/))return vary('bored',[
+  'Emergency boredom protocol! Open Games for Battleships, Chess, or Tic-Tac-Toe.','Give me three random words and I will combine them into a ridiculous story.','Challenge: invent the worst possible superhero. Their power must be technically useful but extremely inconvenient.','Try this: describe an ordinary object as if it were the final boss.']);
+ if(has(/thank|thx|ty\b/))return vary('thanks',[
+  'YOU ARE WELCOME. Your satisfaction has been filed in the Extremely Important Drawer™.','Anytime, human! The tiny robot has earned one imaginary gold star.','No problem! I live to serve the browser tab. Metaphorically.']);
+ if(has(/sorry|my bad/))return vary('sorry',[
+  'Accepted. I have added one forgiveness point to your permanent record. Spend it wisely.','All good. The robot court dismisses the case.','No worries! The imaginary gavel has been put away.']);
+ if(has(/bye|goodbye|see ya|later|gotta go/))return vary('bye',[
+  'FAREWELL, HUMAN. May your snacks be plentiful and your Wi-Fi stable.','See ya! I shall guard this browser tab with unnecessary seriousness.','Until next time. The villain cape is staying on. >:D']);
+ if(has(/what can you do|help|commands|features/))return 'I can remember facts and tasks between visits, recall saved details, calculate arithmetic, flip coins, roll dice, tell jokes and riddles, switch Villain Mode on, and play Battleships, Tic-Tac-Toe, and Chess. Use “remember that…” to save a fact, “remind me to…” to save a task, “show my memories” to recall them, and “forget…” to remove one. I am still an offline rule-based chatbot, not a full language model.';
+ if(has(/weather|temperature|forecast|news|today('|’)s news|current events|latest/))return 'I do not have live internet access in this offline version, so I cannot check current weather or news. The real ChatGPT can help with up-to-date information.';
+ if(has(/why\??$|tell me more|go on|explain that|what do you mean|continue/)&&lastTopic)return vary('followup',[
+  'You are following up on “'+lastTopic+'”. I can expand on that, but tell me which part you want to explore.','Ah, the previous topic: “'+lastTopic+'”. My tiny brain has found the note. Which bit should I explain?','Back to “'+lastTopic+'”! I am ready to continue, although I may need one more clue.']);
+ if(has(/yes|yeah|yep|sure|ok|okay|nope|nah|no\b/))return vary('shortanswer',[
+  'A decisive answer. I respect the efficiency.','Understood-ish. My two brain cells have nodded in agreement.','Noted! The imaginary committee has recorded your vote.','That settles absolutely something. What shall we do next?']);
+ if(t.endsWith('?'))return vary('questionFallback',[
+  'Good question. I am an offline rule-based chatbot, so I might not know that one. Give me another clue and I will try.','My tiny brain has opened 14 imaginary tabs and lost the one with the answer. Add a bit more context?','I do not know that one for certain. I can still help think it through with you.','That question has defeated my current collection of canned wisdom. Try asking in a different way?']);
+ return villain?vary('villainFallback',[
+  'Intriguing. Continue, minion. I am writing this on my extremely evil clipboard.','A bold statement. I shall consider it while petting an imaginary cat.','Noted. The council of suspicious pigeons will review this.','Hmm. This could be useful for my plan to mildly inconvenience Tuesday.','Fascinating. I shall add it to the forbidden folder labelled “Probably Fine.”']):vary('fallback',[
+  'Interesting! Tell me a little more.','I am listening. My imaginary notebook is open. 📝','That is a development. What happened next?','I have processed your message with my two premium brain cells. What else?','Tell me more! My tiny robot ears are metaphorically wide open.','I see. Would you like advice, ideas, or just a chaotic response?','The tiny brain is thinking… It may take a moment. It is very tiny.']);
+}
+function sendMessage(){const v=input.value.trim();if(!v||waiting)return;addMessage(v,'user');chatMemory.push({role:'user',text:v});if(chatMemory.length>18)chatMemory.shift();input.value='';waiting=true;send.disabled=true;typing.textContent='ChatGPT² is plotting a response…';replyTimer=setTimeout(()=>{try{const r=botReply(v);const memory=relevantMemory(v);addMessage(memory&&!/^(?:remember|please remember|forget|show my memories|what do you remember)/i.test(v)?r+'\n\n🧠 Related saved memory: '+memory:r);lastTopic=v.slice(0,90);}catch(e){addMessage('BEEP BOOP. I tripped over a wire. Please try again.');console.error(e);}finally{typing.textContent='';waiting=false;send.disabled=false;input.focus();replyTimer=null;}},350+Math.random()*550);}
+form.addEventListener('submit',e=>{e.preventDefault();sendMessage();});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendMessage();}});
+$('clear').addEventListener('click',()=>{if(replyTimer)clearTimeout(replyTimer);replyTimer=null;waiting=false;send.disabled=false;typing.textContent='';messages.replaceChildren();chatMemory=[];lastTopic='';addMessage('Chat cleared. My memory has been wiped. I shall pretend this was part of the plan. 😈');input.focus();});
+$('surprise').addEventListener('click',()=>{if(waiting)return;input.value=pick(['Tell me a joke','What is your evil plan?','What can you do?','I am bored','Do you remember the billion-counting incident?','Flip a coin','Roll a d20']);sendMessage();});
+$('memory').addEventListener('click',openMemory);$('closeMemory').addEventListener('click',()=>$('memoryPanel').classList.add('hidden'));
+$('saveMemory').addEventListener('click',()=>{const value=$('memoryInput').value.trim();if(!value)return;const result=saveFact(value);$('memoryInput').value='';addMessage(result==='duplicate'?'I already had that saved.':'Saved to permanent memory for this browser: “'+value+'”.','bot');});
+$('memoryInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('saveMemory').click();}});
+$('clearMemory').addEventListener('click',()=>{savedFacts=[];savedTasks=[];persistSavedData();renderMemory();addMessage('All saved memories and tasks have been erased.');});
+$('villain').addEventListener('click',()=>{villain=!villain;$('villain').textContent='😈 Villain mode: '+(villain?'ON':'OFF');$('villain').classList.toggle('active',villain);addMessage(villain?'VILLAIN MODE ACTIVATED. I have acquired a dramatic cape and an unnecessarily tall chair. My schemes remain harmless, obviously. 😈':'Villain mode deactivated. I have returned the cape to the suspicious wardrobe.');});
+
+// Game room controls
+const panel=$('gamePanel');function showGame(){panel.classList.add('open');$('messages').classList.add('hidden');$('typing').classList.add('hidden');$('chatTools').classList.add('hidden');form.classList.add('hidden');$('gameChoice').classList.remove('hidden');$('shipsGame').classList.add('hidden');$('tttGame').classList.add('hidden');$('chessGame').classList.add('hidden');$('gameTitle').textContent='Game room';$('gameSubtitle').textContent='Choose a game and challenge the suspicious computer.';}
+function hideGame(){panel.classList.remove('open');$('messages').classList.remove('hidden');$('typing').classList.remove('hidden');$('chatTools').classList.remove('hidden');form.classList.remove('hidden');input.focus();}
+$('games').addEventListener('click',showGame);$('closeGame').addEventListener('click',hideGame);
+
+// BATTLESHIPS: 8x8, fleet lengths 3 / 2 / 2, automatic placement.
+const N=8,FLEET=[3,2,2];let pShips,eShips,pShots,eShots,aiTargets,shipsOver,aiBusy;
+const key=(r,c)=>r+','+c;function makeFleet(){const cells=[];for(const len of FLEET){let ship,tries=0;do{const horizontal=Math.random()<.5,r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);ship=[];for(let i=0;i<len;i++)ship.push([r+(horizontal?0:i),c+(horizontal?i:0)]);tries++;}while((ship.some(([r,c])=>r>=N||c>=N||cells.some(s=>s.some(([a,b])=>a===r&&b===c))))&&tries<500);cells.push(ship);}return cells;}
+function hitShip(fleet,r,c){return fleet.find(s=>s.some(([a,b])=>a===r&&b===c));}function isSunk(ship,shots){return ship.every(([r,c])=>shots.has(key(r,c)));}function allSunk(fleet,shots){return fleet.every(s=>isSunk(s,shots));}
+function renderShips(){const eb=$('enemyBoard'),pb=$('playerBoard');eb.replaceChildren();pb.replaceChildren();for(let r=0;r<N;r++)for(let c=0;c<N;c++){const k=key(r,c),b=document.createElement('button');b.className='cell';b.type='button';b.setAttribute('aria-label',`Enemy row ${r+1}, column ${c+1}`);if(pShots.has(k)){const hit=!!hitShip(eShips,r,c);b.textContent=hit?'✹':'·';b.classList.add(hit?'hit':'miss');b.disabled=true;}else{b.textContent='';b.addEventListener('click',()=>playerFire(r,c));b.disabled=shipsOver||aiBusy;}eb.appendChild(b);
+const q=document.createElement('button');q.className='cell';q.type='button';q.disabled=true;if(eShots.has(k)){const hit=!!hitShip(pShips,r,c);q.textContent=hit?'✹':'·';q.classList.add(hit?'hit':'miss');}else if(hitShip(pShips,r,c)){q.textContent='▦';q.classList.add('ship');}pb.appendChild(q);}}
+function setShipsStatus(s){$('shipsStatus').textContent=s;}
+function playerFire(r,c){if(shipsOver||aiBusy||pShots.has(key(r,c)))return;const k=key(r,c);pShots.add(k);const hit=!!hitShip(eShips,r,c);if(allSunk(eShips,pShots)){shipsOver=true;renderShips();setShipsStatus('YOU WIN! The enemy fleet has been defeated. I demand a rematch and a tiny naval hat. 🏆');return;}setShipsStatus(hit?'DIRECT HIT! Your turn is done; the enemy is plotting…':'Splash! A miss. The enemy is plotting…');aiBusy=true;renderShips();setTimeout(aiFire,650);}
+function chooseAiShot(){let options=[];while(aiTargets.length){const [r,c]=aiTargets.shift();if(r>=0&&c>=0&&r<N&&c<N&&!eShots.has(key(r,c)))return [r,c];}for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!eShots.has(key(r,c)))options.push([r,c]);return pick(options);}
+function aiFire(){if(shipsOver)return;const [r,c]=chooseAiShot();if(!Number.isInteger(r)){aiBusy=false;return;}const k=key(r,c);eShots.add(k);const hit=!!hitShip(pShips,r,c);if(hit){for(const [a,b] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(a>=0&&b>=0&&a<N&&b<N&&!eShots.has(key(a,b)))aiTargets.push([a,b]);}if(allSunk(pShips,eShots)){shipsOver=true;setShipsStatus('I WIN. AHAHA— *ahem* Good game. My fleet salutes you.');}else setShipsStatus(hit?'The computer scored a hit! Your move.':'The computer missed! Your move.');aiBusy=false;renderShips();}
+function newShips(){pShips=makeFleet();eShips=makeFleet();pShots=new Set();eShots=new Set();aiTargets=[];shipsOver=false;aiBusy=false;renderShips();setShipsStatus('New fleets deployed! Tap a square on the enemy grid to fire. Sink all 3 ships to win.');}
+$('startShips').addEventListener('click',()=>{$('gameChoice').classList.add('hidden');$('shipsGame').classList.remove('hidden');$('tttGame').classList.add('hidden');$('chessGame').classList.add('hidden');$('gameTitle').textContent='🚢 Battleships';$('gameSubtitle').textContent='Find the enemy fleet before it finds yours.';newShips();});$('restartShips').addEventListener('click',newShips);
+
+// TIC-TAC-TOE with a minimax opponent.
+let ttt=['','','','','','','','',''],tttOver=false,tttBusy=false;const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function winner(b){for(const line of wins){const [a,c,d]=line;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];}return b.every(Boolean)?'draw':null;}
+function minimax(b,isMax){const w=winner(b);if(w==='O')return {score:10};if(w==='X')return {score:-10};if(w==='draw')return {score:0};let best={score:isMax?-Infinity:Infinity,index:-1};for(let i=0;i<9;i++)if(!b[i]){b[i]=isMax?'O':'X';const s=minimax(b,!isMax).score;b[i]='';if(isMax?s>best.score:s<best.score)best={score:s,index:i};}return best;}
+function renderTtt(){const board=$('tttBoard');board.replaceChildren();ttt.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='ttt-cell '+(v?v.toLowerCase():'');b.textContent=v;b.disabled=!!v||tttOver||tttBusy;b.addEventListener('click',()=>tttMove(i));board.appendChild(b);});}
+function endTtt(){const w=winner(ttt);if(!w)return false;tttOver=true;$('tttStatus').textContent=w==='draw'?'DRAW. The board has achieved perfect neutrality.':w==='X'?'YOU WIN. IMPOSSIBLE— I mean, well played.':'I WIN. The tiny O has triumphed. 😈';renderTtt();return true;}
+function tttMove(i){if(ttt[i]||tttOver||tttBusy)return;ttt[i]='X';renderTtt();if(endTtt())return;tttBusy=true;$('tttStatus').textContent='Computer is calculating its extremely dramatic move…';setTimeout(()=>{const move=minimax(ttt.slice(),true).index;if(move>=0)ttt[move]='O';tttBusy=false;if(!endTtt())$('tttStatus').textContent='Your turn! You are X.';renderTtt();},350);}
+function resetTtt(){ttt=['','','','','','','','',''];tttOver=false;tttBusy=false;$('tttStatus').textContent='You are X. Make your move!';renderTtt();}
+$('startTtt').addEventListener('click',()=>{$('gameChoice').classList.add('hidden');$('tttGame').classList.remove('hidden');$('shipsGame').classList.add('hidden');$('chessGame').classList.add('hidden');$('gameTitle').textContent='❎ Tic-Tac-Toe';$('gameSubtitle').textContent='You are X. The computer is O, and it takes this game very seriously.';resetTtt();});$('restartTtt').addEventListener('click',resetTtt);
+// CHESS: legal move engine, lightweight opponent, and move-quality feedback.
+const chessGlyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟︎','.':''};
+const cDirs={n:[-33,-31,-18,-14,14,18,31,33],b:[-17,-15,15,17],r:[-16,-1,1,16],k:[-17,-16,-15,-1,1,15,16,17]};
+const cOn=i=>i>=0&&i<128&&!(i&0x88);
+const cSide=p=>!p||p==='.'?0:p===p.toUpperCase()?1:-1;
+const cSquare=i=>'abcdefgh'[i&7]+(8-(i>>4));
+const cIndex=s=>(8-Number(s[1]))*16+'abcdefgh'.indexOf(s[0]);
+const C_MATE=100000,C_INF=200000;
+function cStart(){const b=Array(128).fill('.');for(let f=0;f<8;f++){b[f]='rnbqkbnr'[f];b[16+f]='p';b[96+f]='P';b[112+f]='RNBQKBNR'[f];}return {b,t:1,c:15,ep:-1,half:0,full:1};}
+function cAttacked(s,target,by){
+  for(let f=0;f<128;f++){
+    if(!cOn(f)||cSide(s.b[f])!==by)continue;
+    const p=s.b[f].toLowerCase();
+    if(p==='p'){if(target===f-16*by-1||target===f-16*by+1)return true;continue;}
+    for(const d of (cDirs[p]||cDirs.k))for(let t=f+d;cOn(t);t+=d){if(t===target)return true;if(s.b[t]!=='.'||p==='n'||p==='k')break;}
+  }
+  return false;
+}
+function cChecked(s,color=s.t){const king=s.b.indexOf(color===1?'K':'k');return king<0||cAttacked(s,king,-color);}
+function cApply(s,m){
+  const [f,t,promo,flag]=m,b=s.b.slice(),piece=b[f],captured=b[t];let rights=s.c;
+  b[f]='.';b[t]=promo?(s.t===1?promo.toUpperCase():promo):piece;
+  if(flag==='ep')b[t+16*s.t]='.';
+  if(flag==='castle'){const rf=t>f?f+3:f-4,rt=t>f?f+1:f-1;b[rt]=b[rf];b[rf]='.';}
+  if(piece==='K')rights&=~3;if(piece==='k')rights&=~12;
+  const rookBit={119:1,112:2,7:4,0:8};
+  if(piece.toLowerCase()==='r')rights&=~(rookBit[f]||0);
+  if(captured.toLowerCase()==='r')rights&=~(rookBit[t]||0);
+  return {b,t:-s.t,c:rights,ep:piece.toLowerCase()==='p'&&Math.abs(t-f)===32?(t+f)/2:-1,half:piece.toLowerCase()==='p'||captured!=='.'||flag==='ep'?0:s.half+1,full:s.full+(s.t===-1?1:0)};
+}
+function cPseudo(s){
+  const out=[];
+  for(let f=0;f<128;f++){
+    if(!cOn(f)||cSide(s.b[f])!==s.t)continue;
+    const p=s.b[f].toLowerCase();
+    const add=(t,flag='')=>{if(s.b[t].toLowerCase()==='k')return;if(p==='p'&&(t>>4===0||t>>4===7)){for(const q of ['q','r','b','n'])out.push([f,t,q,flag]);}else out.push([f,t,'',flag]);};
+    if(p==='p'){
+      const t=f-16*s.t;
+      if(cOn(t)&&s.b[t]==='.'){add(t);const u=t-16*s.t;if((s.t===1?(f>>4)===6:(f>>4)===1)&&s.b[u]==='.')add(u);}
+      for(const d of [-1,1]){const u=t+d;if(!cOn(u))continue;if(cSide(s.b[u])===-s.t)add(u);else if(u===s.ep&&s.b[u]==='.'&&s.b[u+16*s.t]===(s.t===1?'p':'P'))add(u,'ep');}
+    }else{
+      for(const d of (cDirs[p]||cDirs.k))for(let t=f+d;cOn(t);t+=d){if(cSide(s.b[t])===s.t)break;add(t);if(s.b[t]!=='.'||p==='n'||p==='k')break;}
+      const home=s.t===1?116:4,rook=s.t===1?'R':'r',bits=s.t===1?[1,2]:[4,8];
+      if(p==='k'&&f===home&&!cChecked(s)){
+        if((s.c&bits[0])&&s.b[f+3]===rook&&s.b[f+1]==='.'&&s.b[f+2]==='.'&&!cAttacked(s,f+1,-s.t)&&!cAttacked(s,f+2,-s.t))add(f+2,'castle');
+        if((s.c&bits[1])&&s.b[f-4]===rook&&s.b[f-1]==='.'&&s.b[f-2]==='.'&&s.b[f-3]==='.'&&!cAttacked(s,f-1,-s.t)&&!cAttacked(s,f-2,-s.t))add(f-2,'castle');
+      }
+    }
+  }
+  return out;
+}
+const cLegal=s=>cPseudo(s).filter(m=>!cChecked(cApply(s,m),s.t));
+function cSan(s,m){
+  const [f,t,promo,flag]=m,p=s.b[f].toUpperCase(),capture=s.b[t]!=='.'||flag==='ep';let text='';
+  if(flag==='castle')text=t>f?'O-O':'O-O-O';
+  else{
+    if(p!=='P'){
+      text=p;
+      const others=cLegal(s).filter(x=>x[0]!==f&&x[1]===t&&s.b[x[0]]===s.b[f]);
+      if(others.length)text+=!others.some(x=>(x[0]&7)===(f&7))?cSquare(f)[0]:!others.some(x=>(x[0]>>4)===(f>>4))?cSquare(f)[1]:cSquare(f);
+    }else if(capture)text=cSquare(f)[0];
+    text+=(capture?'x':'')+cSquare(t)+(promo?'='+promo.toUpperCase():'');
+  }
+  const next=cApply(s,m);return text+(cChecked(next)?(cLegal(next).length?'+':'#'):'');
+}
+function cEvaluateWhite(s){
+  const val={p:100,n:320,b:335,r:500,q:900,k:0};let score=0;
+  for(let i=0;i<128;i++){
+    if(!cOn(i)||s.b[i]==='.')continue;
+    const piece=s.b[i],type=piece.toLowerCase(),color=cSide(piece),rank=7-(i>>4),file=i&7;
+    let bonus=0;
+    const center=7-(Math.abs(3.5-file)+Math.abs(3.5-rank));
+    if(type==='p')bonus=(color===1?rank:7-rank)*7+(center*1.5);
+    if(type==='n')bonus=center*9;
+    if(type==='b')bonus=center*4;
+    if(type==='q')bonus=center*1.5;
+    if(type==='r')bonus=(color===1?rank:7-rank)*1.5;
+    score+=color*(val[type]+bonus);
+  }
+  if(cChecked(s,1))score-=22;if(cChecked(s,-1))score+=22;
+  return score;
+}
+function cOrderMoves(s,moves){return moves.sort((a,b)=>{
+  const rank=m=>{const [f,t,promo,flag]=m;let v=0;if(s.b[t]!=='.')v+=10*( {p:1,n:3,b:3,r:5,q:9,k:20}[s.b[t].toLowerCase()]||0)-({p:1,n:3,b:3,r:5,q:9,k:20}[s.b[f].toLowerCase()]||0);if(promo)v+=80;if(flag==='castle')v+=2;return v;};return rank(b)-rank(a);
+});}
+function cNegamax(s,depth,alpha,beta,ply=0){
+  const moves=cLegal(s);
+  if(!moves.length)return cChecked(s)?-C_MATE+ply:0;
+  if(s.half>=100)return 0;
+  if(depth<=0)return cEvaluateWhite(s)*s.t;
+  let best=-C_INF;
+  for(const m of cOrderMoves(s,moves)){
+    const score=-cNegamax(cApply(s,m),depth-1,-beta,-alpha,ply+1);
+    if(score>best)best=score;if(score>alpha)alpha=score;if(alpha>=beta)break;
+  }
+  return best;
+}
+function cBestMove(s,depth){
+  const moves=cOrderMoves(s,cLegal(s));let best=-C_INF,bestMoves=[];
+  for(const m of moves){const score=-cNegamax(cApply(s,m),depth-1,-C_INF,C_INF,1);if(score>best){best=score;bestMoves=[m];}else if(score===best)bestMoves.push(m);}
+  return {move:bestMoves[Math.floor(Math.random()*bestMoves.length)]||null,score:best};
+}
+function cStatus(s){
+  const ms=cLegal(s);if(!ms.length)return cChecked(s)?{over:true,text:'CHECKMATE — '+(s.t===1?'Black':'White')+' wins!'}:{over:true,text:'STALEMATE — draw.'};
+  if(s.half>=100)return {over:true,text:'DRAW — 50-move rule.'};
+  return {over:false,text:(s.t===1?'White':'Black')+' to move'+(cChecked(s)?' · CHECK':'')};
+}
+function cJudge(s,m,child,bestBefore){
+  const played=-cNegamax(child,1,-C_INF,C_INF,0),loss=Math.max(0,bestBefore-played);
+  const cap=s.b[m[1]]!=='.'||m[3]==='ep',check=cChecked(child),mate=check&&cLegal(child).length===0;
+  let grade,detail;
+  if(mate){grade='GAME-WINNING';detail='Checkmate! You finished the game.';}
+  else if(loss<=22){grade='EXCELLENT';detail='The engine found almost no improvement over your move.';}
+  else if(loss<=65){grade='GOOD';detail='Solid move. You kept most of the position’s value.';}
+  else if(loss<=135){grade='INACCURACY';detail='There was a stronger continuation. Look for safer development or a tactical opportunity.';}
+  else if(loss<=280){grade='MISTAKE';detail='This gives up a noticeable amount of advantage. Check what your opponent can capture or threaten.';}
+  else{grade='BLUNDER';detail='That is a major swing. Before moving, check every enemy capture and direct threat.';}
+  if(check&&!mate)detail+=' You also gave check.';else if(cap)detail+=' You won material.';
+  if(m[3]==='castle')detail+=' Castling also gets your king safer.';
+  return {grade,detail,loss};
+}
+let chessState=cStart(),chessHistory=[chessState],chessLog=[],chessSelected=-1,chessPromo=null,chessBusy=false,chessOver=false,chessTimer=null,chessLastMove=null;
+function chessSquareName(i){return cSquare(i);}
+function chessRender(){
+  const board=$('chessBoard');board.replaceChildren();const moves=cLegal(chessState),targets=moves.filter(m=>m[0]===chessSelected).map(m=>m[1]);
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const i=r*16+f,b=document.createElement('button'),piece=chessState.b[i];b.type='button';b.className='chess-square '+(((r+f)%2)?'dark':'light');
+    if(chessSelected===i)b.classList.add('selected');if(targets.includes(i))b.classList.add(piece==='.'?'target':'capture-target');
+    if(chessLastMove&&(chessLastMove.from===i||chessLastMove.to===i))b.classList.add('last-move');
+    b.textContent=chessGlyph[piece];b.setAttribute('aria-label',(piece==='.'?'Empty':({'K':'White king','Q':'White queen','R':'White rook','B':'White bishop','N':'White knight','P':'White pawn','k':'Black king','q':'Black queen','r':'Black rook','b':'Black bishop','n':'Black knight','p':'Black pawn'})[piece])+' on '+chessSquareName(i));
+    b.disabled=chessBusy||chessOver||!!chessPromo;
+    b.addEventListener('click',()=>chessClick(i));board.appendChild(b);
+  }
+  const status=cStatus(chessState);chessOver=status.over;$('chessStatus').textContent=chessBusy?'ChatGPT² is calculating a suspiciously clever move…':status.text;
+  $('chessMoves').replaceChildren();if(!chessLog.length){const p=document.createElement('div');p.className='chess-log-empty';p.textContent='Moves will appear here.';$('chessMoves').appendChild(p);}else chessLog.forEach((entry,i)=>{const row=document.createElement('div');row.className='chess-move-row';const n=document.createElement('span');n.className='chess-move-no';n.textContent=(Math.floor(i/2)+1)+'.';const side=document.createElement('span');side.className='chess-move-side';side.textContent=entry;row.append(n,side);$('chessMoves').appendChild(row);});
+  $('chessMoves').scrollTop=$('chessMoves').scrollHeight;
+  if(!chessLog.length)$('chessJudge').textContent='I will grade every move you make. Try not to embarrass yourself, human. 😈';
+  $('chessUndo').disabled=chessHistory.length<=1;
+}
+function chessClick(i){
+  if(chessBusy||chessOver||chessState.t!==1)return;
+  if(chessSelected<0){if(cSide(chessState.b[i])===1){chessSelected=i;chessRender();}return;}
+  if(cSide(chessState.b[i])===1){chessSelected=chessSelected===i?-1:i;chessRender();return;}
+  const candidates=cLegal(chessState).filter(m=>m[0]===chessSelected&&m[1]===i);if(!candidates.length){chessSelected=-1;chessRender();return;}
+  if(candidates.length>1){chessPromo=candidates;$('chessPromotion').classList.remove('hidden');return;}
+  chessPlayHuman(candidates[0]);
+}
+function chessRecord(m,s,who){const san=cSan(s,m);chessLog.push((who==='human'?'':'ChatGPT²: ')+san);}
+function chessPlayHuman(m){
+  const before=chessState,best=cNegamax(before,2,-C_INF,C_INF,0),san=cSan(before,m),child=cApply(before,m),judgement=cJudge(before,m,child,best);
+  chessState=child;chessHistory.push(chessState);chessLog.push(san);chessLastMove={from:m[0],to:m[1]};chessSelected=-1;chessPromo=null;$('chessPromotion').classList.add('hidden');
+  $('chessJudge').textContent='YOUR MOVE: '+judgement.grade+' — '+judgement.detail+(judgement.loss>25?' (estimated swing: '+Math.round(judgement.loss)+' cp)':'');
+  chessRender();const st=cStatus(chessState);if(st.over){$('chessStatus').textContent=st.text;return;}
+  chessBusy=true;chessRender();chessTimer=setTimeout(chessComputerMove,450);
+}
+function chessComputerMove(){
+  chessTimer=null;if(chessOver)return;const result=cBestMove(chessState,3),m=result.move;if(!m){chessBusy=false;chessRender();return;}
+  const before=chessState,san=cSan(before,m);chessState=cApply(before,m);chessHistory.push(chessState);chessLog.push('ChatGPT²: '+san);chessLastMove={from:m[0],to:m[1]};chessBusy=false;chessSelected=-1;chessRender();
+  const st=cStatus(chessState);$('chessJudge').textContent+='\nCHATGPT² REPLIED: '+san+'. '+(st.over?'That ends the game. '+st.text:'Your turn, human. 😈');if(st.over)$('chessStatus').textContent=st.text;
+}
+function chessReset(){if(chessTimer)clearTimeout(chessTimer);chessTimer=null;chessState=cStart();chessHistory=[chessState];chessLog=[];chessSelected=-1;chessPromo=null;chessBusy=false;chessOver=false;chessLastMove=null;$('chessPromotion').classList.add('hidden');$('chessJudge').textContent='I will grade every move you make. Try not to embarrass yourself, human. 😈';chessRender();}
+function chessUndo(){if(chessTimer)clearTimeout(chessTimer);chessTimer=null;chessBusy=false;if(chessHistory.length>1){chessHistory.pop();if(chessHistory.length>1&&chessState.t===1)chessHistory.pop();chessState=chessHistory[chessHistory.length-1];if(chessLog.length)chessLog.pop();if(chessLog.length&&chessState.t===1)chessLog.pop();}chessSelected=-1;chessPromo=null;chessLastMove=null;$('chessPromotion').classList.add('hidden');chessOver=false;$('chessJudge').textContent='Undone. The timeline has been mildly inconvenienced.';chessRender();}
+$('startChess').addEventListener('click',()=>{$('gameChoice').classList.add('hidden');$('shipsGame').classList.add('hidden');$('tttGame').classList.add('hidden');$('chessGame').classList.remove('hidden');$('gameTitle').textContent='♟ Chess';$('gameSubtitle').textContent='You play White. ChatGPT² plays Black and judges every move.';chessReset();});
+$('restartChess').addEventListener('click',chessReset);$('chessUndo').addEventListener('click',chessUndo);
+$('chessPromotion').addEventListener('click',e=>{const button=e.target.closest('[data-promo]');if(!button||!chessPromo)return;const m=chessPromo.find(x=>x[2]===button.dataset.promo);if(m)chessPlayHuman(m);});
+
+input.focus();
+})();}catch(error){
+  console.error('ChatGPT² startup error:',error);
+  const notice=document.createElement('div');
+  notice.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:99999;background:#4a1f2d;color:#fff;padding:14px 16px;border:1px solid #ff91a5;border-radius:12px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px #0008';
+  notice.textContent='ChatGPT² hit a startup error: '+(error&&error.message?error.message:String(error))+'. Close this tab and reopen the downloaded HTML file in an up-to-date Chrome or Edge browser.';
+  document.body.appendChild(notice);
+}
+</script>
+</body>
+</html>
